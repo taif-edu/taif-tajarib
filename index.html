@@ -535,6 +535,13 @@ nav a.nshare{color:#fff!important;background:linear-gradient(135deg,#006770,#004
 @keyframes ckd{to{stroke-dashoffset:0}}
 @media(max-width:900px){.shr{grid-template-columns:1fr}.shr-a{padding:34px 26px 80px}.shr-f{padding:26px 20px}.row2{grid-template-columns:1fr}}
 </style>
+<script>
+/* Google Analytics — ضع معرّف القياس (G-XXXXXXX) هنا لتفعيل الإحصاءات */
+const GA_ID='';
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+const track=(n,p)=>{try{if(GA_ID)gtag('event',n,p||{})}catch(e){}};
+if(GA_ID){const g=document.createElement('script');g.async=1;g.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(g);gtag('js',new Date());gtag('config',GA_ID)}
+</script>
 </head>
 <body>
 <div class="cur"></div><div class="cur2"></div>
@@ -780,7 +787,7 @@ const navA=[...document.querySelectorAll('.top nav a')];
 /* ===== experience panel ===== */
 let XI=-1,di=0;
 const dsrc=(id,k)=>`experiences/${id}/p-${String(k+1).padStart(2,'0')}.jpg`;
-function openX(i,tab){XI=i;const e=EXP[i],m=meet(e.m);
+function openX(i,tab){XI=i;const e=EXP[i],m=meet(e.m);track('experience_open',{experience:e.t,school:e.s,tab:tab||'video'});
   $('#xK').textContent=`${DOM[e.d].n} · ${m.date}`;$('#xT').textContent=e.t;$('#xS').textContent=e.s+' · '+e.l;
   $('#tp-deck').innerHTML=e.deck?`<div class="dk"><div class="dkm"><img id="dkI" alt=""><button class="dkn pv" onclick="dGo(di-1)" aria-label="السابق">›</button><button class="dkn nx" onclick="dGo(di+1)" aria-label="التالي">‹</button><span class="dkc" id="dkC"></span></div><div class="dkt" id="dkT">${Array.from({length:e.deck.n},(_,k)=>`<img loading="lazy" src="${dsrc(e.deck.id,k)}" onclick="dGo(${k})" alt="">`).join('')}</div></div>`
     : e.html?`<div class="html-x"><b style="font-family:var(--kufi);font-size:18px">عرض تفاعلي كامل للتجربة</b><p style="color:var(--mut)">عرض متحرك متعدد الشرائح أعدّته المدرسة.</p><a class="btn pri" href="${e.html}">افتح العرض التفاعلي ←</a></div>`
@@ -791,7 +798,7 @@ function openX(i,tab){XI=i;const e=EXP[i],m=meet(e.m);
   di=0;if(e.deck)dGo(0);V.load(e);showTab(tab||'video');
 }
 function closeX(){V.pause();$('#xp').classList.remove('on');document.body.style.overflow='';XI=-1}
-function showTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tp').forEach(p=>p.classList.toggle('on',p.id==='tp-'+t));if(t!=='video')V.pause();else requestAnimationFrame(()=>V.fit())}
+function showTab(t){if(typeof XI==='number'&&EXP[XI])track('experience_tab',{experience:EXP[XI].t,tab:{video:'الفيديو',deck:'العرض',recs:'التوصيات',about:'عن التجربة'}[t]||t});document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tp').forEach(p=>p.classList.toggle('on',p.id==='tp-'+t));if(t!=='video')V.pause();else requestAnimationFrame(()=>V.fit())}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 function dGo(k){const e=EXP[XI];if(!e||!e.deck)return;di=Math.max(0,Math.min(e.deck.n-1,k));$('#dkI').src=dsrc(e.deck.id,di);$('#dkC').textContent=`${di+1} / ${e.deck.n}`;
   const th=[...$('#dkT').children];th.forEach((t,j)=>t.classList.toggle('on',j===di));const c=th[di],p=$('#dkT');if(c)p.scrollTo({left:c.offsetLeft-p.clientWidth/2+c.clientWidth/2,behavior:'smooth'})}
@@ -889,7 +896,7 @@ const SPL={sc:[
  seek(k){this.t=this.start(k)+.01;if(this.audio&&this.snd&&this.t<this.audio.duration){this.audio.currentTime=this.t;}this.show(k);if(!this.play)this.run()},
  ui(){$('#splPP').textContent=this.play?'❚❚':'▶';const f=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;$('#splTm').textContent=`${f(this.t)} / ${f(this.tot())}`},
  open(){$('#spl').classList.add('on');document.body.style.overflow='hidden';this.t=0;this.play=false;this.fit();this.show(0);this.ui();$('#splStart').classList.remove('hide')},
- begin(){$('#splStart').classList.add('hide');if(this.audio){this.snd=true;$('#splSnd').textContent='🔊';this.audio.currentTime=0}this.t=0;this.show(0);this.run()},
+ begin(){track('intro_video_play');$('#splStart').classList.add('hide');if(this.audio){this.snd=true;$('#splSnd').textContent='🔊';this.audio.currentTime=0}this.t=0;this.show(0);this.run()},
  close(){this.pause();$('#spl').classList.remove('on');$('#spl').classList.add('out');document.body.style.overflow='';setTimeout(()=>$('#spl').classList.remove('out'),600);try{sessionStorage.setItem('splSeen','1')}catch(x){}}
 };
 addEventListener('resize',()=>SPL.fit());
@@ -920,7 +927,7 @@ const SHARE_URL='https://script.google.com/macros/s/AKfycbyVyC7_4qMC9ufQJ1OSmUSn
   if(!SHARE_URL){er.textContent='النموذج قيد التفعيل، يرجى المحاولة لاحقاً.';return}
   const btn=f.querySelector('.shr-btn');btn.classList.add('busy');btn.disabled=true;
   const data=new URLSearchParams({school:f.school.value.trim(),owner:f.owner.value.trim(),phone:f.phone.value,title:f.title.value.trim(),stage:sel.stage.join('، '),domain:sel.domain.join('، '),idea:f.idea.value.trim(),page:location.href});
-  try{await fetch(SHARE_URL,{method:'POST',mode:'no-cors',body:data});f.classList.add('sent')}
+  try{await fetch(SHARE_URL,{method:'POST',mode:'no-cors',body:data});f.classList.add('sent');track('share_submit')}
   catch(x){er.textContent='تعذّر الإرسال، تحقق من الاتصال وحاول مرة أخرى.'}
   btn.classList.remove('busy');btn.disabled=false});
  $('#shAgain').onclick=()=>{f.reset();sel.stage=[];sel.domain=[];f.querySelectorAll('.chips button.on').forEach(b=>b.classList.remove('on'));$('#ideaN').textContent=0;f.classList.remove('sent')};
