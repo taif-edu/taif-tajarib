@@ -38,6 +38,7 @@ h2.tab{display:inline-block;background:#e5e5e5;color:var(--pu);padding:6px 22px;
 .brand{display:flex;gap:18px;align-items:center}
 .logo{flex:none;width:96px;height:96px;border-radius:18px;border:2px dashed #ffffff66;background:#ffffff14;cursor:pointer;display:grid;place-items:center;color:#d9eef5;font-size:12.5px;line-height:1.4;padding:6px;overflow:hidden}
 .logo.has{border:0;background:#fff;padding:6px}
+.logo.def{border:0;background:none;padding:0;width:120px;height:92px;cursor:default}
 .logo img{max-width:100%;max-height:100%;object-fit:contain}
 .k{color:var(--gold);font-weight:700;font-size:14.5px}
 .hero h1{font-size:clamp(30px,4.4vw,52px);font-weight:700;margin:2px 0}
@@ -568,8 +569,11 @@ $('#trPdf').addEventListener('click',()=>{openCards(plan);makePdf()});
 $('#addAll').addEventListener('click',()=>{cur.forEach(d=>{if(!plan.includes(String(d.id)))plan.push(String(d.id))});savePlan();render(true);openPlanPage()});
 
 /* logo + view */
-function showLogo(u){logo=u&&/^data:image\//.test(u)?u:null;const i=$('#logoImg');i.hidden=!logo;if(logo)i.src=logo;$('#logoPh').hidden=!!logo;$('#logoBtn').classList.toggle('has',!!logo)}
+const DEFC='../assets/moe-logo.png',DEFW='../assets/moe-logo-white.png';let defOK=false;
+function showLogo(u){const up=u&&/^data:image\//.test(u)?u:null;logo=up||(defOK?DEFC:null);const hero=up||(defOK?DEFW:null),i=$('#logoImg');
+ i.hidden=!hero;if(hero)i.src=hero;$('#logoPh').hidden=!!hero;$('#logoBtn').classList.toggle('has',!!up);$('#logoBtn').classList.toggle('def',!up&&defOK)}
 showLogo(ls.get('logo'));
+{const im=new Image();im.onload=()=>{defOK=true;showLogo(ls.get('logo'))};im.src=DEFC}
 $('#logoBtn').addEventListener('click',()=>$('#logoIn').click());
 $('#logoIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>1.5e6){$('#bs').textContent='حجم الشعار كبير، اختر ملفًا أصغر من 1.5 م.ب';return}
  const r=new FileReader();r.onload=()=>{showLogo(r.result);ls.set('logo',r.result)};r.readAsDataURL(f)});
