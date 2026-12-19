@@ -350,19 +350,27 @@ textarea{min-height:100px;resize:vertical}
 </form></dialog>
 
 <dialog id="dTok"><form method="dialog" id="fTok">
-  <h2>الدخول للتعديل</h2>
-  <p style="margin:0">الصفحة تحفظ الشواهد مباشرة في مستودع GitHub <b id="repoName" dir="ltr"></b>. للدخول تحتاجين «مفتاح وصول» من حسابك في GitHub، مرة واحدة لكل جهاز:</p>
-  <ol style="margin:0;padding-inline-start:20px;line-height:1.9">
-    <li>افتحي <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
-    <li>Token name: <b>ملف إنجازي</b>، وExpiration: المدة التي تناسبك.</li>
-    <li>Resource owner: <b dir="ltr">taif-edu</b> — Repository access: <b>Only select repositories</b> ثم اختاري <b dir="ltr">taif-tajarib</b>.</li>
-    <li>Permissions ← Repository permissions ← <b>Contents: Read and write</b>.</li>
-    <li>اضغطي Generate token وانسخي المفتاح والصقيه هنا.</li>
-  </ol>
-  <label>مفتاح الوصول<input id="tokIn" type="password" autocomplete="off" dir="ltr" placeholder="github_pat_…"></label>
-  <p style="margin:0;font-size:13px;color:var(--mut)">يُحفظ المفتاح في هذا المتصفح فقط ولا يظهر للزوار. لا تدخلي من جهاز عام، واضغطي «خروج» إذا استخدمتِ جهازًا غير جهازك.</p>
+  <h2 id="tokT">الدخول للتعديل</h2>
+  <div id="modePass">
+    <label>كلمة المرور<input id="pwIn" type="password" autocomplete="current-password"></label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:500"><input id="remember" type="checkbox" style="width:auto" checked>تذكّرني على هذا الجهاز</label>
+  </div>
+  <div id="modeSetup" hidden>
+    <p style="margin:0 0 8px">إعداد لمرة واحدة: الصقي مفتاح GitHub، واختاري كلمة مرور. بعدها تدخلين من أي جهاز بكلمة المرور فقط.</p>
+    <ol style="margin:0 0 10px;padding-inline-start:20px;line-height:1.9;font-size:15px">
+      <li>افتحي <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+      <li>Resource owner: <b dir="ltr">taif-edu</b> ← Only select repositories ← <b dir="ltr">taif-tajarib</b></li>
+      <li>Repository permissions ← <b>Contents: Read and write</b> ← Generate token</li>
+    </ol>
+    <label>مفتاح GitHub<input id="tokIn" type="password" autocomplete="off" dir="ltr" placeholder="github_pat_…"></label>
+    <div class="row2" style="margin-top:10px">
+      <label>كلمة مرور جديدة<input id="pw1" type="password" autocomplete="new-password"></label>
+      <label>تأكيد كلمة المرور<input id="pw2" type="password" autocomplete="new-password"></label>
+    </div>
+    <p style="margin:8px 0 0;font-size:13px;color:var(--mut)">١٠ أحرف على الأقل، فيها حروف وأرقام معًا. الموقع عام، فكلمة المرور القصيرة أو الأرقام وحدها يسهل كسرها.</p>
+  </div>
   <p class="err" id="tErr"></p>
-  <div class="dact"><button class="pri" value="save">دخول</button><button class="ghost" value="cancel" formnovalidate>إلغاء</button></div>
+  <div class="dact"><button class="pri" value="save" id="tokGo">دخول</button><button class="ghost" value="cancel" formnovalidate>إلغاء</button><button type="button" class="ghost" id="modeSw" style="margin-inline-start:auto;font-size:14px">إعداد أول مرة / تغيير كلمة المرور</button></div>
 </form></dialog>
 
 <dialog id="dConf"><form method="dialog">
@@ -382,7 +390,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const okUrl=u=>typeof u==="string"&&/^https:\/\//i.test(u);
 const REPO={o:"taif-edu",r:"taif-tajarib"},BASE="roua/";
 const API="https://api.github.com/repos/"+REPO.o+"/"+REPO.r+"/contents/"+BASE;
-let token="";try{token=localStorage.getItem("ghTok")||""}catch(e){}
+let token="";try{token=localStorage.getItem("ghTok")||sessionStorage.getItem("ghTok")||""}catch(e){}
 const encPath=p=>p.split("/").map(encodeURIComponent).join("/");
 const blob=p=>token?"https://raw.githubusercontent.com/"+REPO.o+"/"+REPO.r+"/main/"+BASE+encPath(p):encPath(p);
 const ar=n=>Number(n).toLocaleString("ar-SA");
@@ -770,26 +778,51 @@ async function load(){
 }
 
 /* sign in with a GitHub key */
-async function signIn(t){
+async function signIn(t,remember){
   const r=await fetch("https://api.github.com/repos/"+REPO.o+"/"+REPO.r,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t}});
   if(!r.ok)throw new Error(r.status===401?"المفتاح غير صحيح.":"المفتاح لا يصل إلى المستودع "+REPO.r+".");
   const j=await r.json();if(!j.permissions?.push)throw new Error("المفتاح لا يملك صلاحية الكتابة (Contents: Read and write).");
-  token=t;try{localStorage.setItem("ghTok",t)}catch(e){}
+  token=t;try{if(remember)localStorage.setItem("ghTok",t);else sessionStorage.setItem("ghTok",t)}catch(e){}
 }
 function signedUI(){
   owner=!!token;
   $("editToggle").hidden=!owner;$("loginBtn").hidden=owner;$("logoutBtn").hidden=!owner;
   setEditing(owner);
 }
-$("loginBtn").onclick=()=>{$("tErr").textContent="";$("tokIn").value="";$("dTok").showModal()};
+/* password sign-in: the GitHub key is stored encrypted with the owner's password */
+const normPw=p=>p.normalize("NFC").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const fromB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function kdf(pw,salt,iter){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(normPw(pw)),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function sealKey(tok,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iter=900000;const k=await kdf(pw,salt,iter);const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(tok)));return{v:1,iter,salt:u8b64(salt),iv:u8b64(iv),ct:u8b64(ct)}}
+async function openKey(box,pw){const k=await kdf(pw,fromB64(box.salt),box.iter);try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64(box.iv)},k,fromB64(box.ct)))}catch(e){throw new Error("كلمة المرور غير صحيحة.")}}
+let keyBox=null,setup=false;
+async function fetchBox(){try{const r=await fetch("data/key.json?v="+Date.now(),{cache:"no-store"});keyBox=r.ok?await r.json():null}catch(e){keyBox=null}return keyBox}
+function setMode(m){setup=m;$("modePass").hidden=m;$("modeSetup").hidden=!m;$("tokT").textContent=m?"إعداد الدخول بكلمة مرور":"الدخول للتعديل";$("tokGo").textContent=m?"حفظ ودخول":"دخول";$("tErr").textContent="";}
+$("modeSw").onclick=()=>setMode(!setup);
+$("loginBtn").onclick=async()=>{for(const id of["pwIn","tokIn","pw1","pw2"])$(id).value="";$("tErr").textContent="";setMode(false);$("dTok").showModal();await fetchBox();if(!keyBox)setMode(true);(setup?$("tokIn"):$("pwIn")).focus()};
+const strong=p=>normPw(p).length>=10&&/[0-9]/.test(normPw(p))&&/[^\d\s]/.test(p);
 $("fTok").addEventListener("submit",async e=>{
   if(e.submitter?.value!=="save")return;e.preventDefault();
-  const t=$("tokIn").value.trim();if(!t){$("tErr").textContent="الصقي المفتاح أولًا.";return}
-  $("tErr").textContent="جارٍ التحقق…";
-  try{await signIn(t);$("tokIn").value="";$("dTok").close();signedUI();load()}catch(err){$("tErr").textContent=err.message}
+  const go=$("tokGo");go.disabled=true;$("tErr").textContent="جارٍ التحقق…";
+  try{
+    if(setup){
+      const t=$("tokIn").value.trim(),p1=$("pw1").value,p2=$("pw2").value;
+      if(!t)throw new Error("الصقي مفتاح GitHub أولًا.");
+      if(!strong(p1))throw new Error("كلمة المرور ضعيفة: ١٠ أحرف على الأقل، فيها حروف وأرقام.");
+      if(p1!==p2)throw new Error("كلمتا المرور غير متطابقتين.");
+      await signIn(t,true);
+      await putFile("data/key.json",jsonB64(await sealKey(t,p1)),"إعداد الدخول بكلمة مرور");
+    }else{
+      const p=$("pwIn").value;if(!p)throw new Error("اكتبي كلمة المرور.");
+      if(!keyBox&&!(await fetchBox()))throw new Error("لم يُعدّ الدخول بكلمة مرور بعد؛ اضغطي «إعداد أول مرة».");
+      await signIn(await openKey(keyBox,p),$("remember").checked);
+    }
+    for(const id of["pwIn","tokIn","pw1","pw2"])$(id).value="";
+    $("dTok").close();signedUI();load();status(setup?"تم إعداد كلمة المرور ✓ — ادخلي بها من أي جهاز.":"");
+  }catch(err){$("tErr").textContent=err.message||String(err)}
+  go.disabled=false;
 });
-$("logoutBtn").onclick=()=>{token="";try{localStorage.removeItem("ghTok")}catch(e){}signedUI();load()};
-$("repoName").textContent=REPO.o+"/"+REPO.r;
+$("logoutBtn").onclick=()=>{token="";try{localStorage.removeItem("ghTok");sessionStorage.removeItem("ghTok")}catch(e){}signedUI();load()};
 signedUI();load();
 }
 </script>
