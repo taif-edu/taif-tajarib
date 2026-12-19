@@ -359,7 +359,7 @@ textarea{min-height:100px;resize:vertical}
     <p style="margin:0 0 8px">إعداد لمرة واحدة: الصقي مفتاح GitHub، واختاري كلمة مرور. بعدها تدخلين من أي جهاز بكلمة المرور فقط.</p>
     <ol style="margin:0 0 10px;padding-inline-start:20px;line-height:1.9;font-size:15px">
       <li>افتحي <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
-      <li>Resource owner: <b dir="ltr">taif-edu</b> ← Only select repositories ← <b dir="ltr">taif-tajarib</b></li>
+      <li>Only select repositories ← اختاري <b dir="ltr" id="repoPick">roua-portfolio</b></li>
       <li>Repository permissions ← <b>Contents: Read and write</b> ← Generate token</li>
     </ol>
     <label>مفتاح GitHub<input id="tokIn" type="password" autocomplete="off" dir="ltr" placeholder="github_pat_…"></label>
@@ -367,7 +367,7 @@ textarea{min-height:100px;resize:vertical}
       <label>كلمة مرور جديدة<input id="pw1" type="password" autocomplete="new-password"></label>
       <label>تأكيد كلمة المرور<input id="pw2" type="password" autocomplete="new-password"></label>
     </div>
-    <p style="margin:8px 0 0;font-size:13px;color:var(--mut)">١٠ أحرف على الأقل، فيها حروف وأرقام معًا. الموقع عام، فكلمة المرور القصيرة أو الأرقام وحدها يسهل كسرها.</p>
+    <p style="margin:8px 0 0;font-size:13px;color:var(--mut)">٨ أحرف على الأقل، وليست أرقامًا فقط. أسهل طريقة: جملة قصيرة من كلمتين أو ثلاث تتذكرينها بسهولة.</p>
   </div>
   <p class="err" id="tErr"></p>
   <div class="dact"><button class="pri" value="save" id="tokGo">دخول</button><button class="ghost" value="cancel" formnovalidate>إلغاء</button><button type="button" class="ghost" id="modeSw" style="margin-inline-start:auto;font-size:14px">إعداد أول مرة / تغيير كلمة المرور</button></div>
@@ -388,7 +388,8 @@ const DEF=[["duties","أداء الواجبات الوظيفية"],["community",
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const okUrl=u=>typeof u==="string"&&/^https:\/\//i.test(u);
-const REPO={o:"taif-edu",r:"taif-tajarib"},BASE="roua/";
+const REPO=(()=>{const h=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),seg=location.pathname.split("/").filter(Boolean)[0];if(h&&seg&&h[1].toLowerCase()!=="taif-edu")return{o:h[1],r:seg};return{o:"yaz2013yaz-code",r:"roua-portfolio"}})();
+const BASE="";
 const API="https://api.github.com/repos/"+REPO.o+"/"+REPO.r+"/contents/"+BASE;
 let token="";try{token=localStorage.getItem("ghTok")||sessionStorage.getItem("ghTok")||""}catch(e){}
 const encPath=p=>p.split("/").map(encodeURIComponent).join("/");
@@ -779,6 +780,7 @@ async function load(){
 
 /* sign in with a GitHub key */
 async function signIn(t,remember){
+  t=String(t).replace(/[^\x21-\x7E]/g,"");
   const r=await fetch("https://api.github.com/repos/"+REPO.o+"/"+REPO.r,{headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t}});
   if(!r.ok)throw new Error(r.status===401?"المفتاح غير صحيح.":"المفتاح لا يصل إلى المستودع "+REPO.r+".");
   const j=await r.json();if(!j.permissions?.push)throw new Error("المفتاح لا يملك صلاحية الكتابة (Contents: Read and write).");
@@ -800,15 +802,16 @@ async function fetchBox(){try{const r=await fetch("data/key.json?v="+Date.now(),
 function setMode(m){setup=m;$("modePass").hidden=m;$("modeSetup").hidden=!m;$("tokT").textContent=m?"إعداد الدخول بكلمة مرور":"الدخول للتعديل";$("tokGo").textContent=m?"حفظ ودخول":"دخول";$("tErr").textContent="";}
 $("modeSw").onclick=()=>setMode(!setup);
 $("loginBtn").onclick=async()=>{for(const id of["pwIn","tokIn","pw1","pw2"])$(id).value="";$("tErr").textContent="";setMode(false);$("dTok").showModal();await fetchBox();if(!keyBox)setMode(true);(setup?$("tokIn"):$("pwIn")).focus()};
-const strong=p=>normPw(p).length>=10&&/[0-9]/.test(normPw(p))&&/[^\d\s]/.test(p);
+const strong=p=>{const q=normPw(p).replace(/\s/g,"");return q.length>=8&&!/^\d+$/.test(q)};
 $("fTok").addEventListener("submit",async e=>{
   if(e.submitter?.value!=="save")return;e.preventDefault();
   const go=$("tokGo");go.disabled=true;$("tErr").textContent="جارٍ التحقق…";
   try{
     if(setup){
-      const t=$("tokIn").value.trim(),p1=$("pw1").value,p2=$("pw2").value;
+      const t=$("tokIn").value.replace(/[^\x21-\x7E]/g,""),p1=$("pw1").value,p2=$("pw2").value;
       if(!t)throw new Error("الصقي مفتاح GitHub أولًا.");
-      if(!strong(p1))throw new Error("كلمة المرور ضعيفة: ١٠ أحرف على الأقل، فيها حروف وأرقام.");
+      if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t))throw new Error("هذا ليس مفتاح GitHub. انسخيه من صفحة GitHub بعد Generate token كما هو، وهو يبدأ بـ github_pat_ (وليس كلمة مرور حساب GitHub).");
+      if(!strong(p1))throw new Error("كلمة المرور قصيرة: ٨ أحرف على الأقل، وليست أرقامًا فقط.");
       if(p1!==p2)throw new Error("كلمتا المرور غير متطابقتين.");
       await signIn(t,true);
       await putFile("data/key.json",jsonB64(await sealKey(t,p1)),"إعداد الدخول بكلمة مرور");
